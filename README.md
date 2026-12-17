@@ -104,6 +104,8 @@ You chair a new railroad founded with $1,000,000 from its share issue; you hold 
    both ends are stations — the expected revenue and payback.
 4. **Buy a train** (`F` → New train, or *New train from here* in a station panel). The dialog
    estimates trip times, the slowest speed on the steepest grade and the yearly profit.
+   A train's route must be joined by track: stations that are not connected are refused
+   with a "not connected by track" message, both when buying and when re-routing.
 5. Watch the money roll in (`+$` pop-ups), keep an eye on breakdowns and old engines, and
    upgrade or duplicate your best trains.
 

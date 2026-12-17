@@ -47,6 +47,7 @@ import { generateWorld } from './mapgen';
 import { Rng } from './rng';
 import type { Station } from './station';
 import { dayToDate, type GameDate } from './time';
+import { findTrainPath } from './routing';
 import { NODE_BRIDGE, NODE_TUNNEL } from './track';
 import {
   TrainSystem,
@@ -55,6 +56,7 @@ import {
   engineTradeIn,
   enginesAvailable,
   resaleValue,
+  stopTile,
   type RouteStop,
   type Train,
   type TrainEvent,
@@ -1003,6 +1005,16 @@ export class Game {
       const st = this.world.stations[r.station];
       if (!st) return 'A stop on this route no longer exists.';
       if (st.owner !== owner) return `${st.name} belongs to another railroad.`;
+    }
+    // Every leg (including the way back to the first stop) must be joined by track,
+    // otherwise the train would be bought and then sit idle.
+    for (let i = 0; i < route.length; i++) {
+      const a = this.world.stations[route[i].station]!;
+      const b = this.world.stations[route[(i + 1) % route.length].station]!;
+      if (a.id === b.id) continue;
+      if (!findTrainPath(this.world, stopTile(a), -1, new Set([stopTile(b)]))) {
+        return `${a.name} and ${b.name} are not connected by track.`;
+      }
     }
     return null;
   }
