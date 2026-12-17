@@ -3,10 +3,29 @@
 An 8-bit, browser-based railroad business simulation — an homage to the late-90s railroad
 tycoon games, with original pixel art, an original pixel font and a modern, friction-free UI.
 
-> Status: **Milestone 3 (trains & cargo)** — build a railroad on a procedurally generated
-> world, buy steam engines, set routes and consists, and haul passengers, mail and freight
-> for profit. Industry chains & city growth (M4), the stock market (M5) and AI rivals (M6)
-> follow (see `PLAN.md`).
+> Status: **all 8 milestones of `PLAN.md` are implemented** (engine & map, track & stations,
+> trains & cargo, economy, finance, AI rivals & takeovers, improved UI, content & polish).
+> The game is feature-complete and covered by automated tests, but it has **not yet had a
+> real playtest by a human** — see [Open items](#open-items).
+
+## What the game can do
+
+- **World:** procedurally generated maps (64²–256²) or six hand-made maps, rendered as
+  palette-locked 8-bit isometric pixel art with four rotations and several zoom levels.
+- **Railroad building:** auto-routed track with grade/cost preview, single/double track,
+  bridges, tunnels, stations (depot/station/terminal), station improvements, undo.
+- **Trains & cargo:** a roster of engines from 1830 into the diesel era, consists, route
+  editor with transfers, gradient physics, block signalling, breakdowns and maintenance,
+  optional passenger destinations.
+- **Economy:** industry production chains, supply/demand saturation, town growth, a five-state
+  economic cycle, events (wars, gold rushes, strikes, …), managers and regional goodwill.
+- **Finance:** books, bonds, dividends, share issues/buybacks/splits, a stock-price model,
+  and your personal portfolio with margin and short selling.
+- **Rivals:** up to three AI barons that build, trade shares, merge, go bankrupt and can take
+  your company over; board votes on you every January.
+- **UI & content:** map overlays, supply-chain explorer, sortable train table, advisor,
+  statistics, formula tooltips, tutorial, twelve medal scenarios, chiptune music and effects,
+  save/load with file export/import, settings and accessibility options.
 
 ## Running
 
@@ -15,7 +34,10 @@ npm install
 npm run dev      # http://localhost:5173
 npm test         # Vitest unit tests (simulation + pure render math)
 npm run build    # type-check + production build into dist/
+npm run preview  # serve the production build locally
 ```
+
+Requires Node.js 20 or newer (the deploy script installs Node 22).
 
 To run it on your own server with automatic updates from this repository, see
 [`deploy/README.md`](deploy/README.md) (one command on a systemd Linux server).
@@ -190,6 +212,15 @@ src/data/    JSON data: cargo, industries, buildings, mapgen, maps, scenarios, n
 src/assets/  glyph table for the pixel font
 tests/       Vitest specs
 ```
+
+## Open items
+
+- **A real playtest is still missing.** The simulation is unit-tested and the balance was
+  checked with the bot scripts in `scripts/` (`balance.ts`, `scenario-bot.ts`, `stress.ts`),
+  but nobody has played whole games by hand yet. Expect rough edges in difficulty, pacing
+  (medal thresholds, rival strength, economy swings), UI clarity and performance on large maps.
+- Please report what you find as GitHub issues; balancing formulas live in `BALANCING.md` and
+  the data files in `src/data/`, so most tuning needs no code changes.
 
 See `PLAN.md` (milestones), `DECISIONS.md` (design choices) and `BALANCING.md` (formulas).
 
