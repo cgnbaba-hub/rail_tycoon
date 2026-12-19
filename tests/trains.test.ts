@@ -235,6 +235,20 @@ describe('running trains', () => {
     expect(g.buyTrain('cricket', ['coal'], route(a.id, a.id).slice(0, 1)).ok).toBe(false);
   });
 
+  it('refuses routes between stations that track does not join', () => {
+    const { g, a, b } = line();
+    const lone = g.buildStation(20, 30, 'station', 'x');
+    expect(lone.ok).toBe(true);
+    const cash = g.company.cash;
+    const bought = g.buyTrain('cricket', ['passengers'], route(a.id, lone.station!.id));
+    expect(bought.ok).toBe(false);
+    expect(bought.error).toMatch(/not connected/);
+    expect(g.company.cash).toBe(cash);
+    expect(g.trains.trains.length).toBe(0);
+    const t = g.buyTrain('cricket', ['passengers'], route(a.id, b.id)).train!;
+    expect(g.setRoute(t.id, route(a.id, lone.station!.id)).ok).toBe(false);
+  });
+
   it('is deterministic', () => {
     const runOnce = () => {
       const { g, a, b } = line();
@@ -326,7 +340,7 @@ describe('signalling under load', () => {
   });
 
   it('never gridlocks a dense double-track network with junctions', () => {
-    const g = new Game({ ...defaultMapParams(5), size: 128 }, undefined, { wrecks: false });
+    const g = new Game({ ...defaultMapParams(5), size: 128 }, undefined, { wrecks: false, charters: false });
     g.company.cash = 1e10;
     const towns = [...g.world.cities].sort((p, q) => q.population - p.population).slice(0, 6);
     const st = [];
