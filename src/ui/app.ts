@@ -25,6 +25,7 @@ import { openStats } from './stats';
 import { prefs, onPrefs, uiFontTarget } from './prefs';
 import { openSaves, writeSave } from './saves';
 import { openSettings } from './settings';
+import { formatDiagnostics, issueUrl } from './feedback';
 import { drawThumb } from './thumbs';
 import { audio, type Sfx } from '../audio/engine';
 import { engineDef } from '../sim/train';
@@ -1232,12 +1233,50 @@ export class App implements ToolHost, TrainUiHost, AdvisorHost {
       <h2>Iron Baron — controls</h2>
       <div class="keys">${keys.map(([k, v]) => `<kbd>${esc(k)}</kbd><span>${esc(v)}</span>`).join('')}</div>
       <p class="hint">Grades matter: heavy trains crawl up steep track. Single track carries one train at a time between stations (which act as passing points); double track lets trains pass anywhere.</p>
-      <div class="actions"><button class="btn" id="help-tut">Show the tutorial</button><button class="btn" id="help-menu">Main menu</button><button class="btn primary" id="help-ok">Got it</button></div>`);
+      <div class="actions"><button class="btn" id="help-tut">Show the tutorial</button><button class="btn" id="help-menu">Main menu</button><button class="btn primary" id="help-ok">Got it</button></div>
+      <div class="actions"><button class="btn" id="help-fb">Playtest-Feedback</button><a class="btn" id="help-fb-link" href="#" target="_blank" rel="noopener" hidden>Open GitHub issue</a></div>
+      <p class="hint" id="help-fb-msg" role="status"></p>
+      <textarea id="help-fb-text" readonly rows="8" style="display:none;width:100%"></textarea>`);
+    m.querySelector('#help-fb')!.addEventListener('click', () => void this.playtestFeedback(m));
     m.querySelector('#help-tut')!.addEventListener('click', () => this.showTutorial());
     m.querySelector('#help-menu')!.addEventListener('click', () => this.openTitle());
     const ok = m.querySelector('#help-ok') as HTMLElement;
     ok.addEventListener('click', () => this.closeModal());
     ok.focus();
+  }
+
+  /** Copy a diagnosis to the clipboard (or show it in a selectable box) and offer a prefilled GitHub issue. */
+  private async playtestFeedback(m: HTMLElement): Promise<void> {
+    const g = this.game;
+    if (!g) return;
+    const text = formatDiagnostics({
+      seed: g.params.seed,
+      ...(g.params.layout ? { layout: g.params.layout } : {}),
+      size: g.params.size,
+      date: formatDate(g.date),
+      year: g.year,
+      cash: g.company.cash,
+      trains: g.trains.trains.filter((t) => t.owner === g.company.id).length,
+      stations: g.world.stations.filter((s) => s && s.owner === g.company.id).length,
+      speed: this.speed === 0 ? 0 : TIME.speeds[this.speed - 1],
+      userAgent: navigator.userAgent,
+    });
+    const link = m.querySelector('#help-fb-link') as HTMLAnchorElement;
+    link.href = issueUrl(text);
+    link.hidden = false;
+    const msg = m.querySelector('#help-fb-msg') as HTMLElement;
+    const box = m.querySelector('#help-fb-text') as HTMLTextAreaElement;
+    try {
+      if (!navigator.clipboard?.writeText) throw new Error('no clipboard');
+      await navigator.clipboard.writeText(text);
+      msg.textContent = 'Diagnose kopiert.';
+    } catch {
+      box.value = text;
+      box.style.display = 'block';
+      box.focus();
+      box.select();
+      msg.textContent = 'Zwischenablage nicht verfügbar — bitte den markierten Text kopieren.';
+    }
   }
 }
 
