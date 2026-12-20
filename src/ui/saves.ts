@@ -2,6 +2,7 @@ import type { Game } from '../sim/game';
 import { loadGame, saveGame, type SaveFile, type SaveMeta } from '../sim/save';
 import { formatDate } from '../sim/time';
 import { esc } from './dom';
+import { formatLastSaved } from './lastsaved';
 import { fmtMoney } from './tools';
 import { confirmModal, type TrainUiHost } from './trains';
 
@@ -54,12 +55,20 @@ export async function listSaves(): Promise<Array<{ name: string; meta: SaveMeta 
   return all.map((x) => ({ name: x.name, meta: x.meta })).sort((a, b) => b.meta.savedAt - a.meta.savedAt);
 }
 
+/** Time of the last successful save (manual, quick or autosave) in this session. */
+let lastSavedAt: number | null = null;
+const savedListeners: Array<() => void> = [];
+export const getLastSavedAt = () => lastSavedAt;
+export const onSaved = (fn: () => void) => void savedListeners.push(fn);
+
 export async function writeSave(name: string, game: Game): Promise<void> {
   const file = saveGame(game, formatDate(game.date));
   const rec: Stored = { name, meta: file.meta, json: JSON.stringify(file) };
   const db = await openDb();
   if (db) await tx(db, 'readwrite', (s) => s.put(rec));
   else localStorage.setItem(LS_PREFIX + name, JSON.stringify(rec));
+  lastSavedAt = Date.now();
+  savedListeners.forEach((f) => f());
 }
 
 export async function readSave(name: string): Promise<Game> {
@@ -126,6 +135,7 @@ export async function openSaves(host: SavesHost): Promise<void> {
   const m = host.openModal(
     `<h2>Save & load</h2>
     <div class="row"><label for="save-name">Save as</label><div class="seg"><input id="save-name" value="${esc(game.company.name)} ${game.date.year}" maxlength="40" autocomplete="off"><button class="btn primary" data-act="save">Save</button></div></div>
+    <p class="hint" id="last-saved">${esc(formatLastSaved(lastSavedAt))} (this session)</p>
     <div class="section">Saved games</div>
     ${rows ? `<div class="scroll saves"><table class="table compact"><thead><tr><th>Name</th><th>Railroad</th><th>Your net worth</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>` : '<p class="hint">No saved games yet.</p>'}
     <p class="hint">Saves stay in this browser. Export a game to keep it as a file or move it to another computer. Loading clears the undo history. <kbd>Ctrl+S</kbd> quick-saves.</p>
