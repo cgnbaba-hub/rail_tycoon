@@ -86,7 +86,7 @@ npx vite-node scripts/scenario-bot.ts -- <scenario id>       # a scripted player
 | `G` | Tile grid |
 | `L` | Town labels |
 | `C` | Centre on pinned tile / largest town |
-| `Ctrl+S` | Quick save (the disk button opens save & load, export and import) |
+| `Ctrl+S` | Quick save (the disk button opens save & load, export and import); the top bar shows the time of the last save this session |
 | Gear button | Settings: music / effects volume, mute, interface size, reduced motion, hints, autosave |
 | `N` | New map (seed, size, water, terrain, forests, towns, start year, rivals, rival skill & attitude) |
 | `H` / `?` | Help |

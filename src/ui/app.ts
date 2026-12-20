@@ -23,7 +23,8 @@ import { adviceCount, logDelivery, logEvent, openAdvisor, refreshAdvice, resetFe
 import { clearChain, openOverlayPicker, openSupplyChains, overlay, refreshOverlay, setOverlay } from './overlays';
 import { openStats } from './stats';
 import { prefs, onPrefs, uiFontTarget } from './prefs';
-import { openSaves, writeSave } from './saves';
+import { formatLastSaved } from './lastsaved';
+import { getLastSavedAt, onSaved, openSaves, writeSave } from './saves';
 import { openSettings } from './settings';
 import { formatDiagnostics, issueUrl } from './feedback';
 import { drawThumb } from './thumbs';
@@ -533,6 +534,11 @@ export class App implements ToolHost, TrainUiHost, AdvisorHost {
     $('#btn-new').innerHTML = icon('newmap');
     $('#btn-new').setAttribute('aria-label', 'Main menu');
     $('#btn-new').addEventListener('click', () => this.openTitle());
+    const showSaved = () => {
+      $('#lastsaved').textContent = formatLastSaved(getLastSavedAt());
+    };
+    showSaved();
+    onSaved(showSaved);
     $('#btn-save').innerHTML = icon('disk');
     $('#btn-save').setAttribute('aria-label', 'Save and load');
     $('#btn-save').addEventListener('click', () => void openSaves(this));
