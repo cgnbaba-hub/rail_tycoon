@@ -23,7 +23,8 @@ import { adviceCount, logDelivery, logEvent, openAdvisor, refreshAdvice, resetFe
 import { clearChain, openOverlayPicker, openSupplyChains, overlay, refreshOverlay, setOverlay } from './overlays';
 import { openStats } from './stats';
 import { prefs, onPrefs, uiFontTarget } from './prefs';
-import { openSaves, writeSave } from './saves';
+import { formatLastSaved } from './lastsaved';
+import { getLastSavedAt, onSaved, openSaves, writeSave } from './saves';
 import { openSettings } from './settings';
 import { formatDiagnostics, issueUrl } from './feedback';
 import { drawThumb } from './thumbs';
@@ -33,6 +34,7 @@ import { goalChipHtml, openGoal, openScenarioEnd, openTitle } from './scenarios'
 import { Tutorial, hint } from './tutorial';
 import { scenarioDef, startScenario } from '../sim/scenario';
 import { confirmModal } from './trains';
+import { AutoPause } from './autopause';
 import type { Advice } from '../sim/advisor';
 import { describeMods } from '../sim/modifiers';
 
@@ -59,6 +61,7 @@ export class App implements ToolHost, TrainUiHost, AdvisorHost {
   /** 0 = paused, otherwise 1-based index into TIME.speeds. */
   private speed = 1;
   private lastSpeed = 1;
+  private readonly autoPause = new AutoPause();
   private hoverTile: [number, number] | null = null;
   private pinned: [number, number] | null = null;
   private lastPanelKey = '';
@@ -104,6 +107,7 @@ export class App implements ToolHost, TrainUiHost, AdvisorHost {
     // Browsers only allow sound after a user gesture.
     window.addEventListener('pointerdown', () => audio.unlock());
     window.addEventListener('keydown', () => audio.unlock());
+    document.addEventListener('visibilitychange', () => this.onVisibilityChange());
     this.resize();
   }
 
@@ -533,6 +537,11 @@ export class App implements ToolHost, TrainUiHost, AdvisorHost {
     $('#btn-new').innerHTML = icon('newmap');
     $('#btn-new').setAttribute('aria-label', 'Main menu');
     $('#btn-new').addEventListener('click', () => this.openTitle());
+    const showSaved = () => {
+      $('#lastsaved').textContent = formatLastSaved(getLastSavedAt());
+    };
+    showSaved();
+    onSaved(showSaved);
     $('#btn-save').innerHTML = icon('disk');
     $('#btn-save').setAttribute('aria-label', 'Save and load');
     $('#btn-save').addEventListener('click', () => void openSaves(this));
@@ -614,12 +623,26 @@ export class App implements ToolHost, TrainUiHost, AdvisorHost {
     if (biggest) this.camera.centerOn(biggest.x + 0.5, biggest.y + 0.5);
   }
 
-  private setSpeed(i: number): void {
+  private setSpeed(i: number, auto = false): void {
+    if (!auto) this.autoPause.onSpeedChanged();
     if (i > 0) this.lastSpeed = i;
     this.speed = i;
     document.querySelectorAll<HTMLButtonElement>('#speed .btn').forEach((b) => {
       b.setAttribute('aria-pressed', String(Number(b.dataset.speed) === i));
     });
+  }
+
+  private onVisibilityChange(): void {
+    if (document.hidden) {
+      const to = this.autoPause.onHidden(this.speed);
+      if (to !== null) {
+        this.setSpeed(to, true);
+        this.toast('Automatisch pausiert (Tab versteckt)', 'info');
+      }
+    } else {
+      const to = this.autoPause.onVisible(this.speed);
+      if (to !== null) this.setSpeed(to, true);
+    }
   }
 
   private updateHud(): void {

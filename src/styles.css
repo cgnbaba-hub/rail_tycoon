@@ -128,8 +128,10 @@ button {
 .spacer {
   flex: 1;
 }
-.seed {
+.seed,
+.lastsaved {
   color: var(--muted);
+  white-space: nowrap;
 }
 
 .money {
@@ -849,6 +851,7 @@ ol.route li.cur {
   }
 }
 @media (max-width: 1700px) {
+  .lastsaved,
   .seed {
     display: none;
   }
